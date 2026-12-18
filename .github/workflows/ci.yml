@@ -1,0 +1,41 @@
+name: CI
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install NDK
+        run: |
+          wget -q https://dl.google.com/android/repository/android-ndk-r27c-linux.zip
+          unzip -q android-ndk-r27c-linux.zip
+      - name: Run tests (JS + native parser)
+        run: |
+          g++ -std=c++14 -I jni test/test_parse.cpp -o /tmp/test_parse && /tmp/test_parse
+          node test/test-core.js
+      - name: Build .so (armeabi-v7a + arm64-v8a)
+        run: |
+          cd jni
+          ../android-ndk-r27c/ndk-build NDK_PROJECT_PATH="$GITHUB_WORKSPACE/build" \
+            APP_BUILD_SCRIPT="$GITHUB_WORKSPACE/jni/Android.mk" \
+            NDK_APPLICATION_MK="$GITHUB_WORKSPACE/jni/Application.mk"
+      - name: Package module zip
+        run: |
+          STAGE="$GITHUB_WORKSPACE/build/module"
+          mkdir -p "$STAGE/lib"
+          cp module.prop customize.sh service.sh config.prop.default "$STAGE/"
+          cp -r webroot pdwebui-cgi "$STAGE/"
+          for abi in armeabi-v7a arm64-v8a; do
+            mkdir -p "$STAGE/lib/$abi"
+            cp "build/libs/$abi/libpixel_down.so" "$STAGE/lib/$abi/"
+          done
+          (cd "$STAGE" && zip -q -r -X "$GITHUB_WORKSPACE/PixelDown-v1.0.0.zip" .)
+          sha256sum PixelDown-v1.0.0.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PixelDown-v1.0.0
+          path: PixelDown-v1.0.0.zip
