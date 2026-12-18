@@ -1,0 +1,6 @@
+id=pixel_down
+name=Pixel Downgrader
+version=v1.0.0
+versionCode=10
+author=zallxdpe
+description=Pixelation visual game via hook GLES (filter/texture, bukan downscale layar). WebUI: PUBG, Free Fire, Mobile Legends + tambah game custom apa pun. Peringatan: modul menyuntik proses game, ada risiko anti-cheat dan banned. Gunakan akun cadangan.
