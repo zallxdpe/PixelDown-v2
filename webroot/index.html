@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pixel Downgrader</title>
+<style>
+:root{--bg:#12141a;--card:#1c2029;--card2:#232833;--txt:#e6e9ef;--mut:#8b93a3;--acc:#ffb02e;--ok:#4caf7d;--bad:#e05c5c}
+*{box-sizing:border-box;font-family:system-ui,-apple-system,Roboto,sans-serif}
+body{background:var(--bg);color:var(--txt);margin:0;padding:16px;max-width:520px;margin:0 auto}
+h1{font-size:20px;margin:8px 0 2px}
+.sub{color:var(--mut);font-size:12px;margin-bottom:14px}
+.card{background:var(--card);border-radius:12px;padding:14px;margin-bottom:12px}
+.card h2{font-size:15px;margin:0 0 2px;display:inline-block}
+.pkg{color:var(--mut);font-size:11px;font-family:monospace}
+.row{display:flex;align-items:center;justify-content:space-between;margin-top:12px;gap:10px}
+.row label{font-size:13px;color:var(--mut)}
+select,input[type=range]{accent-color:var(--acc)}
+select{background:var(--card2);color:var(--txt);border:1px solid #333a47;border-radius:8px;padding:6px 8px;font-size:13px}
+input[type=range]{width:55%}
+input[type=text]{background:var(--card2);color:var(--txt);border:1px solid #333a47;border-radius:8px;padding:10px;font-size:13px;width:100%}
+.lvl{display:inline-block;min-width:26px;text-align:center;background:var(--card2);border-radius:8px;padding:4px 0;font-weight:700}
+.switch{position:relative;display:inline-block;width:46px;height:26px;flex:none}
+.switch input{opacity:0;width:0;height:0}
+.sl{position:absolute;cursor:pointer;inset:0;background:#3a4150;border-radius:26px;transition:.2s}
+.sl:before{content:"";position:absolute;height:20px;width:20px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+.switch input:checked+.sl{background:var(--acc)}
+.switch input:checked+.sl:before{transform:translateX(20px)}
+#status{font-size:12px;padding:8px 10px;border-radius:8px;background:var(--card2);color:var(--mut);margin-bottom:12px}
+#status.err{color:var(--bad)}
+#status.ok{color:var(--ok)}
+.btns{display:flex;gap:10px}
+button{padding:12px;border:0;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer}
+#save{flex:1;background:var(--acc);color:#1a1a1a}
+#reload{flex:1;background:var(--card2);color:var(--txt)}
+#addpkg{background:var(--acc);color:#1a1a1a;margin-top:8px;width:100%}
+.del{background:transparent;color:var(--bad);font-size:12px;padding:6px 10px;flex:none}
+.warn{font-size:11px;color:var(--bad);margin-top:8px}
+.note{font-size:11px;color:var(--mut);margin-top:6px}
+#manual{display:none;background:#2a2118;border:1px solid #6b5426;border-radius:12px;padding:12px;margin-top:12px}
+#manual textarea{width:100%;height:140px;background:#141821;color:var(--txt);border:1px solid #333a47;border-radius:8px;font-family:monospace;font-size:11px;padding:8px}
+#copy{background:var(--card2);color:var(--txt);margin-top:8px;padding:8px;border-radius:8px;font-size:12px}
+#envinfo{font-size:11px;color:var(--mut);margin-top:4px}
+h3{font-size:13px;color:var(--mut);margin:18px 0 8px}
+</style>
+</head>
+<body>
+<h1>Pixel Downgrader</h1>
+<div class="sub">Pixelation GLES untuk PUBG, Free Fire, Mobile Legends + game custom</div>
+<div id="status">Memuat...</div>
+<div id="envinfo"></div>
+
+<div class="card">
+  <div class="row">
+    <div><h2>Aktifkan Modul</h2><span class="note">Nonaktif = game jalan normal penuh</span></div>
+    <label class="switch"><input type="checkbox" id="enabled"><span class="sl"></span></label>
+  </div>
+</div>
+
+<h3>GAME BAWAAN</h3>
+<div id="preset-cards"></div>
+
+<h3>GAME CUSTOM</h3>
+<div id="custom-cards"></div>
+<div class="card">
+  <h2>Tambah game custom</h2>
+  <p class="note">Masukkan package name aplikasi (contoh: com.mobile.legends, com.mygame.android), lalu tekan Tambah. Berlaku setelah game direstart.</p>
+  <input type="text" id="newpkg" placeholder="com.nama.game" autocomplete="off" spellcheck="false">
+  <button id="addpkg">+ Tambah</button>
+</div>
+
+<div class="btns"><button id="save">Simpan</button><button id="reload">Muat ulang</button></div>
+<div class="warn">&#9888; Modul menyuntik proses game. Ada risiko terdeteksi anti-cheat (PUBG: ACE, Free Fire: anti-cheat, Mobile Legends: anti-cheat) dan banned. Uji dengan akun cadangan.</div>
+<div class="note">Level 1 = ringan, level 5 = paling burik. Mode Texture menurunkan ukuran tekstur saat upload; kalau ada glitch/crash, kembali ke Filter. Perubahan berlaku setelah game di-restart.</div>
+<div id="manual">
+  <b style="font-size:13px">Cara manual</b><span id="manualmsg" class="note"></span>
+  <p class="note">Salin config di bawah, lalu terapkan via terminal root (adb shell / Termux):</p>
+  <textarea id="cfgtext" spellcheck="false"></textarea>
+  <button id="copy">Salin config</button>
+  <p class="note">su -c "printf '%s\n' '&lt;tempel baris config&gt;' &gt; /data/adb/modules/pixel_down/config.prop"</p>
+</div>
+
+<script src="app.js"></script>
+<script>
+const C = window.PDCore;
+const $ = id => document.getElementById(id);
+let state = { enabled: true, pkgs: [] };
+let executors = [];   // daftar jalur root yang tersedia, diisi saat load
+let daemonOk = false;
+
+// ---------- jalur eksekusi root ----------
+// 1) window.ksu.exec     (KernelSU / APatch / WebUIX compat)
+// 2) window.magisk.exec  (host yang expose API Magisk)
+// 3) window.$.exec       (WebUIX promise API)
+// 4) helper daemon root  (http://127.0.0.1:8083, dijalankan service.sh)
+// 5) panel manual
+function apiCallbackExec(apiObj, finalCmd) {
+  return new Promise(resolve => {
+    let done = false;
+    const cb = 'pd_cb_' + Date.now() + Math.floor(Math.random() * 1000);
+    window[cb] = function () {
+      done = true;
+      resolve(C.normalizeExecArgs(Array.prototype.slice.call(arguments)));
+    };
+    try {
+      apiObj.exec(finalCmd, '{}', cb);
+    } catch (e) {
+      done = true;
+      resolve({ errno: 1, stdout: '', stderr: 'exec error: ' + e });
+    }
+    setTimeout(() => {
+      if (!done) resolve({ errno: 1, stdout: '', stderr: 'callback tidak merespon dalam 8 detik' });
+      try { delete window[cb]; } catch (e) {}
+    }, 8000);
+  });
+}
+
+async function webuixExec(finalCmd) {
+  const r = await window.$.exec(finalCmd, {});
+  return C.normalizeExecArgs([r]);
+}
+
+async function daemonFetch(action, body) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), 5000);
+  try {
+    const opt = { method: body ? 'POST' : 'GET', signal: ctl.signal,
+                  headers: { 'Content-Type': 'text/plain' } };
+    if (body) opt.body = body;
+    const res = await fetch('http://127.0.0.1:8083/pd.cgi?action=' + action, opt);
+    const txt = await res.text();
+    let j = null;
+    try { j = JSON.parse(txt); } catch (e) { j = null; }
+    if (j && typeof j.errno === 'number') return j;
+    return { errno: 1, stdout: '', stderr: 'respons daemon tidak dipahami: ' + txt.slice(0, 120) };
+  } catch (e) {
+    return { errno: 1, stdout: '', stderr: 'daemon tidak terjangkau: ' + e };
+  } finally { clearTimeout(t); }
+}
+
+async function pingDaemon() {
+  const r = await daemonFetch('ping');
+  return r.errno === 0 && (r.stdout || '').indexOf('pong') >= 0;
+}
+
+function executorsStatic() {
+  const list = [];
+  if (window.ksu && typeof window.ksu.exec === 'function') list.push('ksu');
+  if (window.magisk && typeof window.magisk.exec === 'function') list.push('magisk');
+  if (window.$ && typeof window.$.exec === 'function') list.push('webuix');
+  return list;
+}
+
+async function detectExecutors() {
+  const list = executorsStatic();
+  daemonOk = await pingDaemon();
+  if (daemonOk) list.push('daemon');
+  return list;
+}
+
+async function runCmd(name, cmd, useSu) {
+  if (name === 'daemon') return daemonFetch('get');
+  const finalCmd = useSu ? 'su -c "' + cmd.replace(/"/g, '\\"') + '"' : cmd;
+  if (name === 'ksu') return apiCallbackExec(window.ksu, finalCmd);
+  if (name === 'magisk') return apiCallbackExec(window.magisk, finalCmd);
+  if (name === 'webuix') return webuixExec(finalCmd);
+  return { errno: 1, stdout: '', stderr: 'executor tidak dikenal: ' + name };
+}
+
+// coba tiap jalur: langsung dulu, lalu bungkus su -c (daemon sudah root)
+async function runTry(cmd) {
+  const attempts = [];
+  for (const name of executors) {
+    if (name === 'daemon') continue;
+    for (const su of [false, true]) {
+      const r = await runCmd(name, cmd, su);
+      if (r.errno === 0) return r;
+      attempts.push(name + (su ? '+su' : '') + ': ' + (r.stderr || '?'));
+    }
+  }
+  return { errno: 1, stdout: '', stderr: attempts.join(' | ') || 'tidak ada jalur eksekusi' };
+}
+
+async function readConfig() {
+  if (executors.indexOf('daemon') >= 0) {
+    const r = await daemonFetch('get');
+    if (r.errno === 0) return { errno: 0, stdout: r.stdout, via: 'daemon' };
+  }
+  const r = await runTry('cat ' + C.CFG_PATH);
+  return { errno: r.errno, stdout: r.stdout, stderr: r.stderr };
+}
+
+async function saveConfig(lines) {
+  const errs = [];
+  // daemon: tulis langsung via POST body (validasi di sisi root helper)
+  if (executors.indexOf('daemon') >= 0) {
+    const r = await daemonFetch('set', lines.join('\n') + '\n');
+    if (r.errno === 0) return { ok: true, via: 'daemon', stderr: '' };
+    errs.push('daemon: ' + (r.stderr || '?'));
+  }
+  const cmd = C.saveCmdText(lines);
+  const r = await runTry(cmd);
+  if (r.errno === 0) return { ok: true, via: 'shell', stderr: '' };
+  errs.push('shell: ' + (r.stderr || '?'));
+  return { ok: false, via: null, stderr: errs.join(' | ') };
+}
+
+// ---------- UI ----------
+function cardFor(p, isCustom) {
+  const safe = p.pkg.replace(/[^A-Za-z0-9._]/g, '');
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.id = 'card-' + safe;
+  card.innerHTML =
+    '<h2></h2> <button class="del">Hapus</button> <div class="pkg"></div>' +
+    '<div class="row"><label>Aktif</label>' +
+    '<label class="switch"><input type="checkbox"><span class="sl"></span></label></div>' +
+    '<div class="row"><label>Mode</label><select>' +
+    '<option value="filter">Filter (aman, efisien)</option>' +
+    '<option value="texture">Texture (agresif, pixel kuat)</option></select></div>' +
+    '<div class="row"><label>Level burik</label><input type="range" min="1" max="5" value="2">' +
+    '<span class="lvl">2</span></div>';
+  card.querySelector('h2').textContent = p.name || p.pkg;
+  card.querySelector('.pkg').textContent = p.pkg;
+  const del = card.querySelector('.del');
+  del.style.display = isCustom ? '' : 'none';
+  del.onclick = () => {
+    state.pkgs = state.pkgs.filter(x => x.pkg !== p.pkg);
+    render();
+  };
+  card.querySelector('input[type=checkbox]').onchange = e => { p.on = e.target.checked; };
+  const sel = card.querySelector('select');
+  sel.onchange = e => { p.mode = e.target.value; };
+  const rng = card.querySelector('input[type=range]');
+  rng.oninput = e => { p.level = C.clampLevel(parseInt(e.target.value, 10)); card.querySelector('.lvl').textContent = e.target.value; };
+  card._sync = () => {
+    card.querySelector('input[type=checkbox]').checked = !!p.on;
+    sel.value = p.mode === 'texture' ? 'texture' : 'filter';
+    rng.value = p.level;
+    card.querySelector('.lvl').textContent = String(p.level);
+  };
+  card._sync();
+  return card;
+}
+
+function render() {
+  const pre = $('preset-cards'), cus = $('custom-cards');
+  pre.innerHTML = ''; cus.innerHTML = '';
+  for (const p of state.pkgs) {
+    const el = cardFor(p, !p.preset);
+    (p.preset ? pre : cus).appendChild(el);
+  }
+}
+
+function applyParsed(parsed) {
+  state.enabled = parsed.enabled;
+  // preset selalu tampil (urut PRESETS), lalu custom urut config
+  state.pkgs = [];
+  for (const pr of C.PRESETS) {
+    const found = parsed.pkgs.find(x => x.pkg === pr.pkg);
+    state.pkgs.push({ pkg: pr.pkg, name: pr.name, on: found ? found.on : false,
+                      mode: found ? found.mode : 'filter', level: found ? found.level : 2, preset: true });
+  }
+  for (const p of parsed.pkgs) {
+    if (!p.preset) state.pkgs.push({ pkg: p.pkg, on: p.on, mode: p.mode, level: p.level, preset: false });
+  }
+  render();
+}
+
+function showManual(msg) {
+  $('manual').style.display = 'block';
+  $('manualmsg').textContent = msg || '';
+}
+
+async function load() {
+  const st = $('status');
+  st.className = '';
+  st.textContent = 'Memeriksa jalur akses root...';
+  executors = await detectExecutors();
+  const envNames = { ksu: 'KernelSU API', magisk: 'Magisk API', webuix: 'WebUIX API', daemon: 'helper daemon root' };
+  const labels = executors.map(e => envNames[e] || e).join(', ');
+  $('envinfo').textContent = executors.length ? 'Akses root: ' + labels : 'Tidak ada API exec & daemon tidak jalan (butuh reboot setelah install?)';
+  if (!executors.length) {
+    st.textContent = 'Tidak ada jalur root. Pakai cara manual di bawah (salin config, jalankan via terminal root).';
+    st.className = 'err';
+    showManual('Sudah reboot setelah install? Jika sudah, jalankan manual di bawah.');
+    $('cfgtext').value = C.buildConfigLines(state).join('\n');
+    return;
+  }
+  st.textContent = 'Membaca config...';
+  const r = await readConfig();
+  if (r.errno !== 0) {
+    st.textContent = 'Gagal baca config: ' + (r.stderr || JSON.stringify(r));
+    st.className = 'err';
+    showManual('');
+    return;
+  }
+  const parsed = C.parseConfigText(r.stdout || '');
+  if (parsed.error) showManual('Peringatan parse: ' + parsed.error);
+  applyParsed(parsed);
+  st.textContent = 'Config dimuat (' + labels + '). Perubahan berlaku setelah game di-restart.';
+  st.className = 'ok';
+}
+
+async function save() {
+  const st = $('status');
+  st.className = '';
+  st.textContent = 'Menyimpan...';
+  const lines = C.buildConfigLines(state);
+  const v = C.validateConfigLines(lines);
+  if (!v.ok) {
+    st.textContent = 'Config tidak valid: ' + v.error;
+    st.className = 'err';
+    return;
+  }
+  $('cfgtext').value = lines.join('\n');
+  const r = await saveConfig(lines);
+  if (!r.ok) {
+    st.textContent = 'Gagal simpan: ' + r.stderr;
+    st.className = 'err';
+    showManual('Jalankan manual lewat terminal root (adb shell / Termux).');
+    return;
+  }
+  // verifikasi baca-ulang
+  const cek = await readConfig();
+  const parsed = cek.errno === 0 ? C.parseConfigText(cek.stdout || '') : null;
+  const lines2 = parsed ? C.buildConfigLines(parsed) : null;
+  if (!parsed || lines2.join('\n') !== lines.join('\n')) {
+    st.textContent = 'Tersimpan, tapi verifikasi baca-ulang tidak cocok. Cek muat ulang.';
+    st.className = 'err';
+    return;
+  }
+  $('manual').style.display = 'none';
+  st.textContent = 'Tersimpan & terverifikasi (via ' + r.via + '). Restart game untuk menerapkan.';
+  st.className = 'ok';
+}
+
+$('addpkg').onclick = () => {
+  const inp = $('newpkg');
+  const pkg = (inp.value || '').trim().toLowerCase();
+  if (!C.isValidNewPkg(pkg)) {
+    $('status').textContent = 'Package name tidak valid: gunakan bentuk com.nama.game (huruf, angka, titik).';
+    $('status').className = 'err';
+    return;
+  }
+  if (state.pkgs.some(x => x.pkg === pkg)) {
+    $('status').textContent = pkg + ' sudah ada di daftar.';
+    $('status').className = 'err';
+    return;
+  }
+  state.pkgs.push({ pkg: pkg, on: true, mode: 'filter', level: 2, preset: false });
+  inp.value = '';
+  $('status').textContent = pkg + ' ditambahkan. Tekan Simpan untuk menyimpan.';
+  $('status').className = '';
+  render();
+};
+
+$('copy').onclick = () => { $('cfgtext').select(); document.execCommand('copy'); };
+$('save').onclick = save;
+$('reload').onclick = load;
+
+// redupkan kartu game kalau master off
+setInterval(() => {
+  const dim = $('enabled').checked ? '1' : '.45';
+  document.querySelectorAll('#preset-cards .card, #custom-cards .card').forEach(c => c.style.opacity = dim);
+}, 400);
+
+$('enabled').onchange = e => { state.enabled = e.target.checked; };
+load();
+</script>
+</body>
+</html>
